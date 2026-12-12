@@ -1,7 +1,9 @@
 __pycache__/
 *.pyc
 *.json
-!example_db.json
+!eval_questions.json
+!eval_questions_v2.json
 .vscode/
 .idea/
 .DS_Store
+.env
