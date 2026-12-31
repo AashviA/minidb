@@ -4,6 +4,8 @@ An in-memory key-value database built from scratch in pure Python, plus a
 semantic cache on top of it that answers repeated and reworded questions in
 about 15 milliseconds instead of making a roughly 1-second LLM API call.
 
+**Also available as an [AI agent skill on Agensi](https://www.agensi.io/skills/minidb).**
+
 ## At a glance
 
 | | Model call (cache miss) | Cache hit |
@@ -94,12 +96,10 @@ and the best match is returned if it scores above the threshold. I wrote the
 similarity function and the lookup logic myself. It's a plain linear scan,
 which is fine at this size but won't scale (see limitations).
 
-**Storage.** Each cache entry (question, vector, answer, embedding model
+**Storage.** Each cache entry (question, vector, answer, embedding model name and LLM model
 name) is stored in MiniDB as a JSON string under a `sem:` key. The TTL from
 `SETEX` makes old answers expire on their own, and `SAVE` / `LOAD` let the
-cache survive restarts. Entries record which embedding model made them, and
-entries from a different model, or corrupted ones, are skipped on load,
-because vectors from different models can't be compared.
+cache survive restarts. Entries record which models made them, and entries from a different embedding model or LLM, or corrupted ones, are skipped during lookup.
 
 **Evaluation.** `eval_cache.py` replays a labelled list of questions
 against an empty cache, times every call, and reports hits, wrong hits and
@@ -154,6 +154,20 @@ before timing starts, and every run starts with an empty cache.
   real system would skip caching these or give them a short TTL.
 - **On a free API tier, caching is more than a speed-up.** Every avoided call
   also avoids the tokens, and the rate-limit pressure, that come with it.
+
+## Use with AI assistants (Agensi skill)
+
+`minidb` is published as a free agent skill (`SKILL.md`) on [Agensi](https://www.agensi.io/skills/minidb) and has passed its security scan. You can connect it to AI agents such as Claude Code and ChatGPT.
+
+It includes:
+
+- **Key-value storage (`minidb.py`):** string and list values, expiry (TTL) for strings, and JSON save/load.
+- **Exact caching (`llm_cache.py`):** reuses Groq responses for identical prompts.
+- **Semantic caching (`semantic_cache.py`):** reuses responses for similar, reworded prompts. It can return a wrong match, so check the matched prompt.
+
+The caches need the packages in `requirements-demos.txt` and your own Groq API key.
+
+[Get the `minidb` skill on Agensi](https://www.agensi.io/skills/minidb)
 
 ## Run it
 
@@ -283,3 +297,4 @@ would otherwise silently create a garbage key.
 - `eval_cache.py` — evaluation and latency measurement
 - `eval_questions_v2.json` — the labelled test set
 - `requirements-demos.txt` — extra packages for the LLM demos
+- `SKILL.md` — instructions that let AI agents use the project
