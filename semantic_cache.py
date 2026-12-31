@@ -12,7 +12,7 @@ from typing import List, Optional, Tuple
 import numpy as np
 
 from minidb import Database
-from llm_cache import call_llm, hash_prompt
+from llm_cache import MODEL, call_llm, hash_prompt
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 CACHE_FILE = "semantic_cache.json"
@@ -62,7 +62,7 @@ class SemanticCache:
     def _parse(raw) -> Optional[dict]:
         """Turn a stored JSON string back into a dict, or None if it isn't
         a usable entry from this model (wrong type, corrupted, old format,
-        or made by a different embedding model)."""
+        or made by a different embedding model or LLM)."""
         if not isinstance(raw, str):
             return None
         try:
@@ -73,6 +73,9 @@ class SemanticCache:
             return None
         # Vectors from different models can't be compared, so skip them.
         if entry.get("model") != MODEL_NAME:
+            return None
+        # Don't serve one LLM's answer when another is selected.
+        if entry.get("llm_model") != MODEL:
             return None
         if not isinstance(entry.get("response"), str):
             return None
@@ -124,6 +127,7 @@ class SemanticCache:
         entry = {
             "prompt": prompt,
             "model": MODEL_NAME,
+            "llm_model": MODEL,
             "vector": embed(prompt).tolist(),   # numpy array -> plain list, so JSON can store it
             "response": response,
         }

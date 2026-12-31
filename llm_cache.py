@@ -24,9 +24,10 @@ MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 
 
 def hash_prompt(prompt: str) -> str:
-    """Turn a prompt into a short, fixed-length cache key (MiniDB keys
-    can't contain spaces/quotes, and a hash sidesteps that entirely)."""
-    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+    """Turn the current model name and a prompt into a short, fixed-length cache key (MiniDB keys
+    can't contain spaces/quotes, and a hash sidesteps that entirely).
+    Including the model stops one model's answer being served for another."""
+    return hashlib.sha256(f"{MODEL}\0{prompt}".encode("utf-8")).hexdigest()
 
 
 def call_llm(prompt: str, max_retries: int = 3) -> str:
